@@ -122,11 +122,10 @@ def cmd_skills_verify(args: argparse.Namespace) -> None:
 
 
 def cmd_usecase(args: argparse.Namespace) -> None:
-    """Render docs/diagrams/use-case.json to a UML use-case PNG."""
-    from app.usecase_diagram import render_usecase_png
+    """Render the print-ready use-case diagram to SVG and PNG."""
+    from app.print_usecase_diagram import render_usecase_png
 
     dest = render_usecase_png(
-        spec_path=None if args.spec is None else Path(args.spec),
         output=None if args.output is None else Path(args.output),
     )
     print(f"Wrote {dest}")
@@ -229,9 +228,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_usecase = sub.add_parser(
         "usecase",
-        help="Render docs/diagrams/use-case.json to a UML use-case PNG",
+        help="Render the print-ready use-case diagram to SVG and PNG",
     )
-    p_usecase.add_argument("--spec", default=None, help="JSON spec (default: docs/diagrams/use-case.json)")
     p_usecase.add_argument("--output", default=None, help="PNG path (default: docs/diagrams/use-case.png)")
     p_usecase.set_defaults(func=cmd_usecase)
 

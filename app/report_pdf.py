@@ -210,22 +210,20 @@ def ensure_usecase_in_report(
 ) -> str:
     """Keep the use-case PNG linked with a path relative to docs/report.md.
 
-    Regenerates docs/diagrams/use-case.png when the JSON spec exists.
+    Regenerates docs/diagrams/use-case.png from the shared print layout.
     Rewrites broken ``docs/diagrams/...`` links to ``diagrams/use-case.png``.
     """
     text = markdown.replace("\r\n", "\n").replace("\r", "\n")
-    spec = REPO_ROOT / "docs" / "diagrams" / "use-case.json"
     png = REPO_ROOT / "docs" / "diagrams" / "use-case.png"
-    if spec.is_file():
-        try:
-            from app.usecase_diagram import render_usecase_png
+    try:
+        from app.print_usecase_diagram import render_usecase_png
 
-            render_usecase_png(spec_path=spec, output=png)
-            print(f"Rendered use-case diagram -> {png.as_posix()}")
-        except SystemExit as exc:
-            print(f"Use-case diagram not rendered: {exc}")
-        except Exception as exc:  # noqa: BLE001 — export should continue
-            print(f"Use-case diagram not rendered: {exc}")
+        render_usecase_png(output=png)
+        print(f"Rendered use-case diagram -> {png.as_posix()}")
+    except SystemExit as exc:
+        print(f"Use-case diagram not rendered: {exc}")
+    except Exception as exc:  # noqa: BLE001 — export should continue
+        print(f"Use-case diagram not rendered: {exc}")
 
     if _USECASE_IMAGE_RE.search(text):
         text = _USECASE_IMAGE_RE.sub(USECASE_IMAGE_MD, text, count=1)
@@ -253,8 +251,7 @@ def ensure_usecase_in_report(
     resolved = _resolve(USECASE_IMAGE_REL, base)
     if resolved is None and not png.is_file():
         print(
-            "Warning: use-case PNG missing. Write docs/diagrams/use-case.json "
-            "and run python manage.py usecase (or re-export after Phase 2)."
+            "Warning: use-case PNG missing. Run python manage.py usecase to render it."
         )
     elif resolved is not None:
         print(f"Use-case diagram linked in report -> {USECASE_IMAGE_REL}")

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="6.2in" height="7.4in" viewBox="0 0 620 740">
+<rect x="0.00" y="0.00" width="620.00" height="740.00" fill="#FFFFFF"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="18.056" font-weight="bold"><tspan x="310.00" y="29.00">TA Allocation System</tspan></text>
+<rect x="155.00" y="55.00" width="310.00" height="655.00" fill="#F7F9FC" stroke="#1B365D" stroke-width="1.600" rx="10.00"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="14.583" font-weight="bold"><tspan x="310.00" y="77.00">TA Allocation System</tspan></text>
+<line x1="80.00" y1="110.00" x2="180.00" y2="167.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="110.00" x2="180.00" y2="112.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="180.00" x2="180.00" y2="167.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="180.00" x2="180.00" y2="112.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="243.00" x2="180.00" y2="167.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="243.00" x2="180.00" y2="222.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="167.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="222.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="277.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="332.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="387.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="442.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="497.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="552.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="80.00" y1="440.00" x2="180.00" y2="607.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="167.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="222.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="277.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="332.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="387.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="442.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="497.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="552.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="607.00" stroke="#1B365D" stroke-width="1.267"/>
+<line x1="542.00" y1="385.00" x2="440.00" y2="662.00" stroke="#1B365D" stroke-width="1.267"/>
+<ellipse cx="310.00" cy="112.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="112.00">View personal dashboard</tspan></text>
+<ellipse cx="310.00" cy="167.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="167.00">Register / Sign in</tspan></text>
+<ellipse cx="310.00" cy="222.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="222.00">View allocation review</tspan></text>
+<ellipse cx="310.00" cy="277.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="277.00">Manage courses</tspan></text>
+<ellipse cx="310.00" cy="332.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="325.28">Manage semesters</tspan><tspan x="310.00" y="338.72">&amp; budget</tspan></text>
+<ellipse cx="310.00" cy="387.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="380.28">Manage TA availability</tspan><tspan x="310.00" y="393.72">&amp; workload</tspan></text>
+<ellipse cx="310.00" cy="442.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="442.00">Manage TA allocations</tspan></text>
+<ellipse cx="310.00" cy="497.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="490.28">Edit / end / cancel</tspan><tspan x="310.00" y="503.72">allocation</tspan></text>
+<ellipse cx="310.00" cy="552.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="552.00">Export assignments</tspan></text>
+<ellipse cx="310.00" cy="607.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="607.00">View audit history</tspan></text>
+<ellipse cx="310.00" cy="662.00" rx="130.00" ry="21.00" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.500"><tspan x="310.00" y="662.00">Manage accounts / system</tspan></text>
+<circle cx="62.00" cy="97.00" r="6.50" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="103.50" x2="62.00" y2="122.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="46.50" y1="111.50" x2="77.50" y2="111.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="122.50" x2="48.50" y2="140.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="122.50" x2="75.50" y2="140.50" stroke="#1B365D" stroke-width="1.333"/>
+<rect x="22.00" y="144.33" width="80.00" height="24.67" fill="#FFFFFF"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.222"><tspan x="62.00" y="148.93">User</tspan><tspan x="62.00" y="162.07">(regular_user)</tspan></text>
+<circle cx="62.00" cy="167.00" r="6.50" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="173.50" x2="62.00" y2="192.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="46.50" y1="181.50" x2="77.50" y2="181.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="192.50" x2="48.50" y2="210.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="192.50" x2="75.50" y2="210.50" stroke="#1B365D" stroke-width="1.333"/>
+<rect x="54.00" y="215.67" width="16.33" height="8.67" fill="#FFFFFF"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.222"><tspan x="62.00" y="220.00">TA</tspan></text>
+<circle cx="62.00" cy="230.00" r="6.50" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="236.50" x2="62.00" y2="255.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="46.50" y1="244.50" x2="77.50" y2="244.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="255.50" x2="48.50" y2="273.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="255.50" x2="75.50" y2="273.50" stroke="#1B365D" stroke-width="1.333"/>
+<rect x="42.00" y="278.67" width="40.00" height="11.33" fill="#FFFFFF"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.222"><tspan x="62.00" y="283.00">Deputy</tspan></text>
+<circle cx="62.00" cy="427.00" r="6.50" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="433.50" x2="62.00" y2="452.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="46.50" y1="441.50" x2="77.50" y2="441.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="452.50" x2="48.50" y2="470.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="62.00" y1="452.50" x2="75.50" y2="470.50" stroke="#1B365D" stroke-width="1.333"/>
+<rect x="28.67" y="473.67" width="66.67" height="25.33" fill="#FFFFFF"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.222"><tspan x="62.00" y="478.93">Head of</tspan><tspan x="62.00" y="492.07">Department</tspan></text>
+<circle cx="560.00" cy="372.00" r="6.50" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="560.00" y1="378.50" x2="560.00" y2="397.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="544.50" y1="386.50" x2="575.50" y2="386.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="560.00" y1="397.50" x2="546.50" y2="415.50" stroke="#1B365D" stroke-width="1.333"/>
+<line x1="560.00" y1="397.50" x2="573.50" y2="415.50" stroke="#1B365D" stroke-width="1.333"/>
+<rect x="520.67" y="420.00" width="78.33" height="9.33" fill="#FFFFFF"/>
+<text text-anchor="middle" dominant-baseline="middle" fill="#1B365D" font-family="Georgia, DejaVu Serif, serif" font-size="12.222"><tspan x="560.00" y="425.00">Administrator</tspan></text>
+</svg>
