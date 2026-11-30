@@ -73,6 +73,14 @@ def test_health_ok():
     assert body["scenario"] == "ta-allocations"
 
 
+def test_landing_page_does_not_show_seeded_credentials():
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "hod / hod-dev" not in response.text
+    assert "python manage.py init" not in response.text
+
+
 def test_login_hod():
     r = client.post(
         "/api/auth/login",
