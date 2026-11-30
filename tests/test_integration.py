@@ -20,6 +20,7 @@ from app.models.semester import Semester
 from app.models.ta import Ta
 from app.models.user import User
 from app.repositories.user import UserRepository
+from app.seed import SEEDED_TA_ACCOUNTS, _ensure_seeded_ta_users
 from app.services import allocations
 from app.services.auth_service import AuthService
 from app.services.user_service import UserService
@@ -125,6 +126,32 @@ def test_public_registration_cannot_create_admin(test_session):
     assert test_session.exec(
         select(User).where(User.username == "self-admin")
     ).first() is None
+
+
+def test_seeded_ta_user_provisioning_is_additive_and_idempotent(test_session):
+    for _, name, email, _ in SEEDED_TA_ACCOUNTS:
+        test_session.add(Ta(name=name, email=email))
+    test_session.add(
+        User(
+            username="alex",
+            email="alex@example.com",
+            password="existing-password-hash",
+            role="ta",
+        )
+    )
+    test_session.commit()
+
+    _ensure_seeded_ta_users(test_session)
+    test_session.commit()
+    _ensure_seeded_ta_users(test_session)
+    test_session.commit()
+
+    users = test_session.exec(select(User).order_by(User.username)).all()
+    by_username = {user.username: user for user in users}
+    assert set(by_username) == {"alex", "blair", "casey"}
+    assert by_username["alex"].password == "existing-password-hash"
+    assert by_username["blair"].role == "ta"
+    assert by_username["casey"].role == "ta"
 
 
 def test_legacy_ta_table_is_migrated_with_default_profile_fields():

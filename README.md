@@ -26,8 +26,11 @@ Open http://127.0.0.1:5000 — SSR auth shell; scenario JSON under `/api`. The O
 | --- | --- | --- | --- |
 | `hod` | `hod@example.com` | `hod-dev` | hod |
 | `admin` | `admin@example.com` | `admin` | admin |
+| `alex` | `alex@example.com` | `alex-dev` | ta |
+| `blair` | `blair@example.com` | `blair-dev` | ta |
+| `casey` | `casey@example.com` | `casey-dev` | ta |
 
-Sign in at `/login` as `admin` to view `/docs`. The seeded admin password is for local development; change it before using the app outside development. JSON login: `POST /api/auth/login` with `{"email","password"}`. Allocation endpoints identify the acting HOD with an `X-User-Id` header.
+These seeded credentials are for local development only; change them before using the app outside development. Sign in at `/login` as `admin` to view `/docs`. JSON login: `POST /api/auth/login` with `{"email","password"}`. Allocation endpoints identify the acting HOD with an `X-User-Id` header.
 
 ## Student brief
 

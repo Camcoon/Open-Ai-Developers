@@ -92,6 +92,33 @@ def test_login_hod():
     assert "password_hash" not in r.json()["user"]
 
 
+@pytest.mark.parametrize(
+    ("username", "email", "password"),
+    [
+        ("alex", "alex@example.com", "alex-dev"),
+        ("blair", "blair@example.com", "blair-dev"),
+        ("casey", "casey@example.com", "casey-dev"),
+    ],
+)
+def test_seeded_ta_accounts_can_sign_in(username, email, password):
+    ta_client = TestClient(app)
+    form_response = ta_client.post(
+        "/login",
+        data={"username": username, "password": password},
+        follow_redirects=False,
+    )
+    api_response = ta_client.post(
+        "/api/auth/login",
+        json={"email": email, "password": password},
+    )
+
+    assert form_response.status_code == 303
+    assert form_response.cookies.get("access_token")
+    assert api_response.status_code == 200
+    assert api_response.json()["user"]["role"] == "ta"
+    assert api_response.json()["user"]["email"] == email
+
+
 # recently edited
 def test_openapi_docs_are_admin_only():
     assert client.get("/docs").status_code == 401

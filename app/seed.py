@@ -14,6 +14,34 @@ from app.models.ta_experience import TaExperience
 from app.models.user import User
 from app.utilities.security import encrypt_password
 
+SEEDED_TA_ACCOUNTS = (
+    ("alex", "Alex TA", "alex@example.com", "alex-dev"),
+    ("blair", "Blair TA", "blair@example.com", "blair-dev"),
+    ("casey", "Casey TA", "casey@example.com", "casey-dev"),
+)
+
+
+def _ensure_seeded_ta_users(session: Session) -> None:
+    for username, _, email, password in SEEDED_TA_ACCOUNTS:
+        ta = session.exec(select(Ta).where(Ta.email == email)).first()
+        if ta is None:
+            continue
+        existing_user = session.exec(
+            select(User).where(
+                (User.username == username) | (User.email == email)
+            )
+        ).first()
+        if existing_user is not None:
+            continue
+        session.add(
+            User(
+                username=username,
+                email=email,
+                password=encrypt_password(password),
+                role="ta",
+            )
+        )
+
 
 def seed(*, reset: bool = False) -> None:
     import app.models  # noqa: F401
@@ -41,6 +69,8 @@ def seed(*, reset: bool = False) -> None:
             session.commit()
 
         if existing_users is not None:
+            _ensure_seeded_ta_users(session)
+            session.commit()
             return
 
         session.add(
@@ -52,11 +82,7 @@ def seed(*, reset: bool = False) -> None:
             )
         )
 
-        for name, email in [
-            ("Alex TA", "alex@example.com"),
-            ("Blair TA", "blair@example.com"),
-            ("Casey TA", "casey@example.com"),
-        ]:
+        for _, name, email, _ in SEEDED_TA_ACCOUNTS:
             session.add(Ta(name=name, email=email))
 
         for code, title, hours in [
@@ -93,4 +119,6 @@ def seed(*, reset: bool = False) -> None:
                 created_at="2099-01-01T10:00:00+00:00",
             )
         )
+        session.commit()
+        _ensure_seeded_ta_users(session)
         session.commit()
