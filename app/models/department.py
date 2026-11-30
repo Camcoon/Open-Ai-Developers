@@ -2,7 +2,7 @@ from sqlmodel import Field, SQLModel
 
 
 class Department(SQLModel, table=True):
-    """Single-row department budget (id is always 1)."""
+    """Legacy department budget and single-row allocation settings."""
 
     __tablename__ = "department"
 

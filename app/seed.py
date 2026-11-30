@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from app.database import drop_all, ensure_db_and_tables, engine
+from app.database import drop_all, engine, ensure_db_and_tables
 from app.models.assignment import Assignment
 from app.models.course import Course
 from app.models.department import Department
+from app.models.semester import Semester
 from app.models.ta import Ta
 from app.models.ta_experience import TaExperience
 from app.models.user import User
@@ -75,11 +76,19 @@ def seed(*, reset: bool = False) -> None:
         session.add(TaExperience(ta_id=blair.id, course_id=c2602.id))
 
         # Seed one assignment so Alex already has 18h (near cap); 80 - 18 = 62 left
+        session.add(
+            Semester(
+                id=1,
+                name="Current Semester",
+                total_allocation_hours=80,
+            )
+        )
         session.add(Department(id=1, budget_hours_remaining=62))
         session.add(
             Assignment(
                 ta_id=alex.id,
                 course_id=c3613.id,
+                semester_id=1,
                 weekly_hours=18,
                 created_at="2099-01-01T10:00:00+00:00",
             )

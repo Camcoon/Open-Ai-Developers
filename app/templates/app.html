@@ -4,7 +4,7 @@
 {% block subpage_content %}
 {% if user.role in ["hod", "admin", "deputy"] %}
 <h1>Allocation overview</h1>
-<p>View current TA assignments and remaining department capacity.</p>
+<p>View current TA assignments and remaining semester allocation hours.</p>
 {% include "_allocation_board.html" %}
 {% else %}
 <h1>Welcome, {{ personal_dashboard.display_name }}</h1>

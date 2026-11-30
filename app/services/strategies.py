@@ -56,6 +56,7 @@ class LeastLoadedStrategy(RankingStrategy):
         experience_pairs: set[tuple[int, int]],
         load_by_ta: dict[int, int],
     ) -> list[Candidate]:
+        del course_id, experience_pairs
         return sorted(
             candidates,
             key=lambda ta: (
@@ -80,10 +81,85 @@ class RoundRobinStrategy(RankingStrategy):
         return list(candidates)
 
 
+class BalancedStrategy(RankingStrategy):
+    """Prefer candidates using the smallest share of their weekly capacity."""
+
+    def rank(
+        self,
+        candidates: list[Candidate],
+        *,
+        course_id: int,
+        experience_pairs: set[tuple[int, int]],
+        load_by_ta: dict[int, int],
+    ) -> list[Candidate]:
+        del course_id, experience_pairs
+        return sorted(
+            candidates,
+            key=lambda ta: (
+                load_by_ta.get(ta["id"], 0) / ta["weekly_hour_limit"],
+                load_by_ta.get(ta["id"], 0),
+                ta["id"],
+            ),
+        )
+
+
+class AvailabilityFirstStrategy(RankingStrategy):
+    """Prefer eligible candidates with the most unused weekly capacity."""
+
+    def rank(
+        self,
+        candidates: list[Candidate],
+        *,
+        course_id: int,
+        experience_pairs: set[tuple[int, int]],
+        load_by_ta: dict[int, int],
+    ) -> list[Candidate]:
+        del course_id, experience_pairs
+        return sorted(
+            candidates,
+            key=lambda ta: (
+                -(ta["weekly_hour_limit"] - load_by_ta.get(ta["id"], 0)),
+                ta["id"],
+            ),
+        )
+
+
+class CombinedStrategy(RankingStrategy):
+    """Balance course experience and weekly capacity in one score."""
+
+    EXPERIENCE_WEIGHT = 0.6
+    LOAD_WEIGHT = 0.4
+
+    def rank(
+        self,
+        candidates: list[Candidate],
+        *,
+        course_id: int,
+        experience_pairs: set[tuple[int, int]],
+        load_by_ta: dict[int, int],
+    ) -> list[Candidate]:
+        def score(ta: Candidate) -> tuple[float, int]:
+            limit = ta["weekly_hour_limit"]
+            utilization = load_by_ta.get(ta["id"], 0) / limit
+            experience_score = (
+                1.0 if (ta["id"], course_id) in experience_pairs else 0.0
+            )
+            return (
+                self.EXPERIENCE_WEIGHT * experience_score
+                - self.LOAD_WEIGHT * utilization,
+                -ta["id"],
+            )
+
+        return sorted(candidates, key=score, reverse=True)
+
+
 STRATEGIES: dict[str, RankingStrategy] = {
     "experience_first": ExperienceFirstStrategy(),
     "least_loaded": LeastLoadedStrategy(),
     "round_robin": RoundRobinStrategy(),
+    "balanced": BalancedStrategy(),
+    "availability_first": AvailabilityFirstStrategy(),
+    "combined": CombinedStrategy(),
 }
 
 MODES = tuple(STRATEGIES)

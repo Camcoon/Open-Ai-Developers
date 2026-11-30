@@ -11,7 +11,9 @@ Derived from elicitable stakeholder needs (Phase 1). Instructor private defects 
 ## Constraints
 
 4. Hard block: a TA’s planned weekly hours across assignments must not exceed **20**.
-5. Department budget hours must not go negative from new assignments.
+5. New assignments must fit within the active semester's remaining allocation-hours budget.
+
+Remaining semester hours equal the configured total minus confirmed and completed assignment hours. A budget reduction below existing commitments requires explicit confirmation and may leave the remaining balance negative; it does not cancel existing assignments.
 6. Prior course experience is a **soft** preference (highlight), not a hard eligibility filter.
 
 ## Allocation

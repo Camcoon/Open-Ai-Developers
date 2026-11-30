@@ -3,7 +3,7 @@
 
 {% block subpage_content %}
 <h1>Admin overview</h1>
-<p>Monitor TA and course totals, department budget, and each TA's current workload.</p>
+<p>Monitor the allocation completion, semester budget, and each TA's current workload and availability.</p>
 
 {# #recently edited #}
 <section class="mb-4" aria-labelledby="admin-overview-title">
@@ -28,8 +28,40 @@
     <div class="col-6 col-xl-4">
       <div class="card h-100">
         <div class="card-body">
-          <h3 class="h6 card-title">Department budget remaining</h3>
+          <h3 class="h6 card-title">Semester hours remaining</h3>
           <p class="h3 mb-0">{{ budget_hours_remaining }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h3 class="h6 card-title">Completed allocations</h3>
+          <p class="h3 mb-0">{{ completed_assignment_count }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h3 class="h6 card-title">Unassigned courses</h3>
+          <p class="h3 mb-0">{{ unassigned_course_count }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h3 class="h6 card-title">TAs at or above weekly limit</h3>
+          <p class="h3 mb-0">{{ at_capacity_ta_count }}</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h3 class="h6 card-title">Course allocation completion</h3>
+          <p class="h3 mb-0">{{ course_completion_percent }}%</p>
         </div>
       </div>
     </div>
@@ -45,7 +77,9 @@
         <tr>
           <th scope="col">Teaching assistant</th>
           <th scope="col">Hours used</th>
+          <th scope="col">Weekly limit</th>
           <th scope="col">Hours remaining</th>
+          <th scope="col">Availability</th>
         </tr>
       </thead>
       <tbody>
@@ -53,7 +87,9 @@
         <tr>
           <td>{{ ta.name }}</td>
           <td>{{ ta.weekly_hours_used }}</td>
+          <td>{{ ta.weekly_hour_limit }}</td>
           <td>{{ ta.weekly_hours_remaining }}</td>
+          <td>{{ ta.availability_status|replace("_", " ")|title }}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -62,5 +98,27 @@
   {% else %}
   <p>No teaching assistants are available.</p>
   {% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="admin-semester-hours-title">
+  <h2 id="admin-semester-hours-title">Semester allocation hours</h2>
+  <p>
+    {{ semester_hours_allocated }} of {{ semester_total_hours }} hours allocated
+    for {{ semester_name }}; {{ budget_hours_remaining }} hours remain
+    ({{ semester_utilization_percent }}% used).
+  </p>
+  {% if semester_warning == "approaching" %}
+  <div class="alert alert-info" role="status">At least 75% of the semester budget is committed.</div>
+  {% elif semester_warning == "high" %}
+  <div class="alert alert-warning" role="status">At least 90% of the semester budget is committed.</div>
+  {% elif semester_warning == "exhausted" %}
+  <div class="alert alert-danger" role="alert">The semester budget is exhausted or overcommitted.</div>
+  {% endif %}
+  <div class="progress mb-3" role="progressbar" aria-label="Semester budget utilization" aria-valuenow="{{ semester_utilization_percent }}" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar {% if semester_utilization_percent >= 90 %}bg-danger{% elif semester_utilization_percent >= 75 %}bg-warning{% endif %}" style="width: {{ [semester_utilization_percent, 100]|min }}%">{{ semester_utilization_percent }}%</div>
+  </div>
+  <a class="btn btn-outline-primary" href="{{ url_for('manage_allocations_view') }}">
+    Manage assignments and semester budget
+  </a>
 </section>
 {% endblock %}

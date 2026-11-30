@@ -40,6 +40,7 @@ def create_db_and_tables() -> None:
 
     SQLModel.metadata.create_all(engine)
     _ensure_ta_profile_columns(engine)
+    _ensure_allocation_foundation(engine)
 
 
 def _ensure_ta_profile_columns(database_engine: Engine) -> None:
@@ -52,6 +53,7 @@ def _ensure_ta_profile_columns(database_engine: Engine) -> None:
         migrations = {
             "hourly_rate": "NUMERIC(8, 2) NOT NULL DEFAULT 0.00",
             "performance_rating": "FLOAT NOT NULL DEFAULT 0.0",
+            "weekly_hour_limit": "INTEGER NOT NULL DEFAULT 20",
         }
         for name, definition in migrations.items():
             if name not in columns:
@@ -86,6 +88,126 @@ def _ensure_ta_profile_columns(database_engine: Engine) -> None:
                     )
                 )
                 logger.info("Added missing department.round_robin_cursor column")
+
+
+def _ensure_allocation_foundation(database_engine: Engine) -> None:
+    with database_engine.begin() as connection:
+        inspector = inspect(connection)
+        table_names = set(inspector.get_table_names())
+
+        if "tas" in table_names:
+            ta_columns = {
+                column["name"] for column in inspector.get_columns("tas")
+            }
+            if "availability_status" not in ta_columns:
+                connection.execute(
+                    text(
+                        "ALTER TABLE tas ADD COLUMN availability_status "
+                        "VARCHAR(32) NOT NULL DEFAULT 'available'"
+                    )
+                )
+                logger.info("Added missing tas.availability_status column")
+
+        if "assignments" in table_names:
+            assignment_columns = {
+                column["name"]
+                for column in inspector.get_columns("assignments")
+            }
+            migrations = {
+                "semester_id": "INTEGER NOT NULL DEFAULT 1",
+                "assignment_source": "VARCHAR(20) NOT NULL DEFAULT 'manual'",
+                "is_locked": "BOOLEAN NOT NULL DEFAULT FALSE",
+                "status": "VARCHAR(20) NOT NULL DEFAULT 'confirmed'",
+                "cancelled_at": "VARCHAR",
+                "cancelled_by": "INTEGER",
+                "cancellation_reason": "VARCHAR(500)",
+            }
+            for name, definition in migrations.items():
+                if name not in assignment_columns:
+                    connection.execute(
+                        text(
+                            f"ALTER TABLE assignments ADD COLUMN "
+                            f"{name} {definition}"
+                        )
+                    )
+                    logger.info("Added missing assignments.%s column", name)
+
+            connection.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_assignments_semester_id "
+                    "ON assignments (semester_id)"
+                )
+            )
+            connection.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_assignments_status "
+                    "ON assignments (status)"
+                )
+            )
+            connection.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_assignments_assignment_source "
+                    "ON assignments (assignment_source)"
+                )
+            )
+            connection.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_assignments_is_locked "
+                    "ON assignments (is_locked)"
+                )
+            )
+
+        if "tas" in table_names:
+            connection.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_tas_availability_status "
+                    "ON tas (availability_status)"
+                )
+            )
+
+        if "semesters" not in table_names or "department" not in table_names:
+            return
+
+        department = connection.execute(
+            text(
+                "SELECT budget_hours_remaining FROM department WHERE id = 1"
+            )
+        ).first()
+        if department is None:
+            return
+
+        existing_semester = connection.execute(
+            text("SELECT id FROM semesters WHERE id = 1")
+        ).first()
+        if existing_semester is not None:
+            return
+
+        committed_hours = 0
+        if "assignments" in table_names:
+            committed_hours = int(
+                connection.execute(
+                    text(
+                        "SELECT COALESCE(SUM(weekly_hours * "
+                        "(end_week - start_week + 1)), 0) "
+                        "FROM assignments "
+                        "WHERE status IN ('confirmed', 'completed')"
+                    )
+                ).scalar_one()
+            )
+
+        total_hours = int(department[0]) + committed_hours
+        connection.execute(
+            text(
+                "INSERT INTO semesters "
+                "(id, name, total_allocation_hours, is_active) "
+                "VALUES (1, 'Current Semester', :total_hours, TRUE)"
+            ),
+            {"total_hours": total_hours},
+        )
+        logger.info(
+            "Created current semester with an inferred %s-hour budget",
+            total_hours,
+        )
 
 
 def drop_all() -> None:

@@ -15,8 +15,12 @@ class CapacityGuard:
             raise ValueError("exceeds department budget")
 
     @staticmethod
-    def validate_ta(current_load: int, hours: int) -> None:
-        if current_load + hours > WEEKLY_HOUR_CAP:
+    def validate_ta(
+        current_load: int,
+        hours: int,
+        weekly_limit: int = WEEKLY_HOUR_CAP,
+    ) -> None:
+        if current_load + hours > weekly_limit:
             raise ValueError("exceeds TA weekly hour cap")
 
     @staticmethod
@@ -28,5 +32,7 @@ class CapacityGuard:
         return [
             ta
             for ta in tas
-            if load_by_ta.get(ta["id"], 0) + hours <= WEEKLY_HOUR_CAP
+            if ta.get("availability_status", "available") == "available"
+            and load_by_ta.get(ta["id"], 0) + hours
+            <= ta.get("weekly_hour_limit", WEEKLY_HOUR_CAP)
         ]

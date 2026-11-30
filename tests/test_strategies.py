@@ -1,6 +1,9 @@
 import pytest
 
 from app.services.strategies import (
+    AvailabilityFirstStrategy,
+    BalancedStrategy,
+    CombinedStrategy,
     ExperienceFirstStrategy,
     LeastLoadedStrategy,
     RoundRobinStrategy,
@@ -165,3 +168,51 @@ def test_round_robin_does_not_mutate_original_candidate_order(candidates):
 
 def test_get_strategy_returns_round_robin():
     assert isinstance(get_strategy("round_robin"), RoundRobinStrategy)
+
+
+def test_balanced_ranks_by_relative_weekly_utilization():
+    candidates = [
+        {"id": 1, "weekly_hour_limit": 20},
+        {"id": 2, "weekly_hour_limit": 10},
+    ]
+
+    ranked = BalancedStrategy().rank(
+        candidates,
+        course_id=10,
+        experience_pairs=set(),
+        load_by_ta={1: 10, 2: 6},
+    )
+
+    assert [ta["id"] for ta in ranked] == [1, 2]
+
+
+def test_availability_first_prefers_more_remaining_capacity():
+    candidates = [
+        {"id": 1, "weekly_hour_limit": 10},
+        {"id": 2, "weekly_hour_limit": 20},
+    ]
+
+    ranked = AvailabilityFirstStrategy().rank(
+        candidates,
+        course_id=10,
+        experience_pairs=set(),
+        load_by_ta={1: 0, 2: 5},
+    )
+
+    assert [ta["id"] for ta in ranked] == [2, 1]
+
+
+def test_combined_strategy_accounts_for_experience_and_workload():
+    candidates = [
+        {"id": 1, "weekly_hour_limit": 20},
+        {"id": 2, "weekly_hour_limit": 20},
+    ]
+
+    ranked = CombinedStrategy().rank(
+        candidates,
+        course_id=10,
+        experience_pairs={(1, 10)},
+        load_by_ta={1: 10, 2: 0},
+    )
+
+    assert [ta["id"] for ta in ranked] == [1, 2]

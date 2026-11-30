@@ -8,7 +8,7 @@ from app.database import engine
 from app.main import app
 from app.models.assignment import Assignment
 from app.models.course import Course
-from app.models.department import Department
+from app.models.semester import Semester
 from app.models.ta import Ta
 from app.models.ta_experience import TaExperience
 from app.models.user import User
@@ -153,7 +153,7 @@ def test_admin_dashboard_renders_allocation_data(reset_scenario):
     assert "Alex TA" in response.text
     assert "Total TAs" in response.text
     assert "Total courses" in response.text
-    assert "Department budget remaining" in response.text
+    assert "Semester hours remaining" in response.text
     assert "62" in response.text
     assert "18" in response.text
     assert "2" in response.text
@@ -421,7 +421,7 @@ def test_app_home_renders_allocation_summary(reset_scenario):
 
     assert response.status_code == 200
     assert "Allocation overview" in response.text
-    assert "Department hours remaining" in response.text
+    assert "Semester allocation hours" in response.text
     body = response.text.split('<main class="app-main">', 1)[1]
     assert 'href="/review"' not in body
     assert 'href="/allocations"' not in body
@@ -467,6 +467,13 @@ def test_deputy_navigation_only_shows_permitted_pages(reset_scenario):
     assert review.status_code == 200
     assert allocations_page.status_code == 403
     assert courses_page.status_code == 403
+    reset_attempt = client.post(
+        "/allocations/reset",
+        data={"scope": "semester"},
+        cookies={"access_token": deputy_cookie},
+        follow_redirects=False,
+    )
+    assert reset_attempt.status_code == 403
 
 
 def test_ta_registration_rejects_unknown_experience_courses(reset_scenario):
@@ -653,14 +660,120 @@ def test_hod_manage_allocations_page_shows_tas_courses_and_experience(
 
     assert response.status_code == 200
     assert "Manual assignment" in response.text
-    assert "Available TAs" in response.text
+    assert "TA workload and availability" in response.text
     assert "Alex TA" in response.text
     assert "18" in response.text
     assert "2" in response.text
     assert "COMP3613" in response.text
-    assert "Department budget remaining" in response.text
+    assert "Semester allocation-hours budget" in response.text
+    assert "Current semester assignments" in response.text
+    assert "Reset allocations" in response.text
+    assert "Semester management" in response.text
+    assert "Find allocations" in response.text
+    assert "Weekly limit" in response.text
+    assert "Administrative history" in response.text
+    assert "Reset all current semester allocations" in response.text
+    assert "return confirm(" in response.text
     assert "Manage Assignments</a>" in response.text
     assert "/allocations" in response.text
+
+
+def test_allocation_admin_forms_update_assignment_and_availability(reset_scenario):
+    cookie = _login_cookie("hod", "hod-dev")
+    created = client.post(
+        "/allocations/manual",
+        data={"ta_id": "2", "course_id": "1", "weekly_hours": "1"},
+        cookies={"access_token": cookie},
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    assignment = client.get("/api/assignments").json()["assignments"][-1]
+
+    updated = client.post(
+        f"/allocations/assignments/{assignment['id']}/edit",
+        data={
+            "ta_id": "2",
+            "course_id": "1",
+            "weekly_hours": "2",
+            "start_week": str(assignment["start_week"]),
+            "end_week": str(assignment["end_week"]),
+            "assignment_status": "confirmed",
+        },
+        cookies={"access_token": cookie},
+        follow_redirects=True,
+    )
+    cancelled = client.post(
+        f"/allocations/assignments/{assignment['id']}/cancel",
+        data={"reason": "No longer required"},
+        cookies={"access_token": cookie},
+        follow_redirects=False,
+    )
+    availability = client.post(
+        "/allocations/tas/2/availability",
+        data={"availability_status": "on_leave"},
+        cookies={"access_token": cookie},
+        follow_redirects=True,
+    )
+
+    assert updated.status_code == 200
+    assert availability.status_code == 200
+    edited = next(
+        row for row in client.get("/api/assignments").json()["assignments"]
+        if row["id"] == assignment["id"]
+    )
+    assert edited["weekly_hours"] == 2
+    assert cancelled.status_code == 303
+    saved_assignment = next(
+        row for row in client.get("/api/assignments").json()["assignments"]
+        if row["id"] == assignment["id"]
+    )
+    assert saved_assignment["status"] == "cancelled"
+    assert saved_assignment["cancellation_reason"] == "No longer required"
+    ta = next(ta for ta in client.get("/api/tas").json()["tas"] if ta["id"] == 2)
+    assert ta["availability_status"] == "on_leave"
+
+
+def test_budget_confirmation_and_reset_controls_change_allocations(reset_scenario):
+    cookie = _login_cookie("hod", "hod-dev")
+    created = client.post(
+        "/allocations/manual",
+        data={"ta_id": "2", "course_id": "1", "weekly_hours": "1"},
+        cookies={"access_token": cookie},
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    original_budget = client.get("/api/review").json()["semester_total_hours"]
+
+    warning = client.post(
+        "/allocations/semester-budget",
+        data={"total_hours": "0", "confirm_overcommit": "false"},
+        cookies={"access_token": cookie},
+    )
+    assert warning.status_code == 200
+    assert "Confirm to continue." in warning.text
+    assert client.get("/api/review").json()["semester_total_hours"] == original_budget
+
+    confirmed = client.post(
+        "/allocations/semester-budget",
+        data={"total_hours": "0", "confirm_overcommit": "true"},
+        cookies={"access_token": cookie},
+        follow_redirects=False,
+    )
+    reset = client.post(
+        "/allocations/reset",
+        data={"scope": "semester"},
+        cookies={"access_token": cookie},
+        follow_redirects=True,
+    )
+
+    assert confirmed.status_code == 303
+    assert reset.status_code == 200
+    assert "Reset" in reset.text
+    assert all(
+        assignment["status"] == "cancelled"
+        for assignment in client.get("/api/assignments").json()["assignments"]
+        if assignment["status"] != "completed"
+    )
 
 
 def test_manual_assignment_form_creates_assignment(reset_scenario):
@@ -713,8 +826,9 @@ def test_auto_recommendation_form_shows_ranked_tas(reset_scenario):
     )
 
     assert response.status_code == 200
-    assert "Recommended TAs" in response.text
-    assert "Allocate top recommendation" in response.text
+    assert "Allocation preview" in response.text
+    assert "Confirm selected allocation" in response.text
+    assert "Choose the TA to allocate" in response.text
     assert client.get("/api/assignments").json()["assignments"] == before
 
 
@@ -737,6 +851,53 @@ def test_auto_assignment_form_allocates_top_recommendation(reset_scenario):
     assert "Automatic allocation created successfully." in response.text
     board = client.get("/api/review").json()
     assert board["assignments"][-1]["weekly_hours"] == 2
+
+
+def test_allocation_lock_form_protects_and_unlocks_without_modifying_assignment(
+    reset_scenario,
+):
+    cookie = _login_cookie("hod", "hod-dev")
+    response = client.post(
+        "/allocations/manual",
+        data={"ta_id": "2", "course_id": "1", "weekly_hours": "2"},
+        cookies={"access_token": cookie},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assignment = client.get("/api/assignments").json()["assignments"][-1]
+    manage_page = client.get("/allocations", cookies={"access_token": cookie})
+    assert "Lock assignment" in manage_page.text
+
+    locked = client.post(
+        f"/allocations/assignments/{assignment['id']}/lock",
+        data={"locked": "true"},
+        cookies={"access_token": cookie},
+        follow_redirects=False,
+    )
+    unchanged = client.get("/api/assignments").json()["assignments"][-1]
+    unconfirmed_unlock = client.post(
+        f"/allocations/assignments/{assignment['id']}/lock",
+        data={"locked": "false"},
+        cookies={"access_token": cookie},
+        follow_redirects=True,
+    )
+    still_locked = client.get("/api/assignments").json()["assignments"][-1]
+    unlocked = client.post(
+        f"/allocations/assignments/{assignment['id']}/lock",
+        data={"locked": "false", "confirmed": "true"},
+        cookies={"access_token": cookie},
+        follow_redirects=False,
+    )
+
+    assert locked.status_code == 303
+    assert unchanged["is_locked"] is True
+    assert unchanged["weekly_hours"] == assignment["weekly_hours"]
+    assert unconfirmed_unlock.status_code == 200
+    assert still_locked["is_locked"] is True
+    assert unlocked.status_code == 303
+    final = client.get("/api/assignments").json()["assignments"][-1]
+    assert final["is_locked"] is False
+    assert final["weekly_hours"] == assignment["weekly_hours"]
 
 
 # recently edited
@@ -837,12 +998,11 @@ def test_auto_least_loaded_persists_lowest_loaded_choice(reset_scenario):
 
     with Session(engine) as session:
         saved = session.exec(select(Assignment).order_by(Assignment.id)).all()
-        dept = session.get(Department, 1)
 
     assert len(saved) == 2
     assert saved[-1].ta_id == 2
     assert saved[-1].weekly_hours == 2
-    assert dept.budget_hours_remaining == 60
+    assert client.get("/api/review").json()["budget_hours_remaining"] == 60
 
 
 @pytest.mark.parametrize("weekly_hours", [0, -2])
@@ -878,9 +1038,9 @@ def test_auto_rejects_unknown_mode_without_state_change(reset_scenario):
 
 def test_auto_rejects_insufficient_budget_without_state_change(reset_scenario):
     with Session(engine) as session:
-        dept = session.get(Department, 1)
-        dept.budget_hours_remaining = 1
-        session.add(dept)
+        semester = session.get(Semester, 1)
+        semester.total_allocation_hours = 19
+        session.add(semester)
         session.commit()
 
     before = client.get("/api/assignments").json()["assignments"]

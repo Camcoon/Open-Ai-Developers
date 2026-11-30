@@ -3,16 +3,168 @@
 
 {% block subpage_content %}
 <h1>Manage assignments</h1>
-<p>Department budget remaining: <strong>{{ budget_hours_remaining }}</strong> hours</p>
+<p>Manage allocations for {{ semester_name }}.</p>
+{% set available_tas = tas|selectattr("availability_status", "equalto", "available")|list %}
+
+<section class="mb-4" aria-labelledby="allocation-search-title">
+  <h2 id="allocation-search-title">Find allocations</h2>
+  <form method="get" action="{{ url_for('manage_allocations_view') }}" class="row g-2 align-items-end">
+    <div class="col-sm-6 col-lg-3">
+      <label class="form-label" for="semester-filter">Semester</label>
+      <select class="form-select" id="semester-filter" name="semester_id">
+        {% for semester in semesters %}
+        <option value="{{ semester.id }}" {% if semester.id == selected_semester_id %}selected{% endif %}>
+          {{ semester.name }}{% if semester.is_active %} (active){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <label class="form-label" for="allocation-search">TA, course, hours, or status</label>
+      <input class="form-control" id="allocation-search" name="search_query" value="{{ search_query }}">
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label" for="status-filter">Status</label>
+      <select class="form-select" id="status-filter" name="status_filter">
+        <option value="">All statuses</option>
+        {% for assignment_status in ["draft", "confirmed", "completed", "cancelled"] %}
+        <option value="{{ assignment_status }}" {% if status_filter == assignment_status %}selected{% endif %}>
+          {{ assignment_status|title }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+      <label class="form-label" for="sort-allocations">Sort by</label>
+      <select class="form-select" id="sort-allocations" name="sort_by">
+        {% for key, label in [("id", "Allocation"), ("ta", "TA name"), ("course", "Course"), ("weekly_hours", "Weekly hours"), ("status", "Status")] %}
+        <option value="{{ key }}" {% if sort_by == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-outline-primary" type="submit">Apply filters</button>
+    </div>
+    <div class="col-auto">
+      <a
+        class="btn btn-outline-secondary"
+        href="{{ url_for('export_assignments') }}?semester_id={{ selected_semester_id }}&amp;search_query={{ search_query|urlencode }}&amp;status_filter={{ status_filter|urlencode }}"
+      >Export filtered CSV</a>
+    </div>
+  </form>
+</section>
+
+<section class="mb-4" aria-labelledby="semester-management-title">
+  <h2 id="semester-management-title">Semester management</h2>
+  {% if is_active_semester %}
+  <p>{{ semester_name }} is the active semester. Switching semesters preserves existing allocations.</p>
+  {% else %}
+  <p>{{ semester_name }} is historical. Activate it to make new allocations against its budget.</p>
+  <form
+    method="post"
+    action="{{ url_for('activate_semester_view', semester_id=selected_semester_id) }}"
+    onsubmit="return confirm('Activate {{ semester_name }}? Allocation actions will use this semester; its existing history will remain unchanged.');"
+    class="mb-3"
+  >
+    <input type="hidden" name="confirmed" value="true">
+    <button class="btn btn-warning" type="submit">Activate this semester</button>
+  </form>
+  {% endif %}
+  <details>
+    <summary>Create another semester</summary>
+    <form method="post" action="{{ url_for('create_semester_view') }}" class="row g-2 align-items-end mt-2">
+      <div class="col-sm-6 col-lg-4">
+        <label class="form-label" for="new-semester-name">Semester name</label>
+        <input class="form-control" id="new-semester-name" name="name" maxlength="100" required>
+      </div>
+      <div class="col-sm-4 col-lg-2">
+        <label class="form-label" for="new-semester-hours">Total allocation hours</label>
+        <input class="form-control" id="new-semester-hours" name="total_hours" type="number" min="0" required>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-outline-primary" type="submit">Create semester</button>
+      </div>
+    </form>
+  </details>
+</section>
+
+<section class="mb-4" aria-labelledby="semester-budget-title">
+  <h2 id="semester-budget-title">Semester allocation-hours budget</h2>
+  {% if semester_warning == "approaching" %}
+  <div class="alert alert-info" role="status">Semester utilization has reached at least 75%.</div>
+  {% elif semester_warning == "high" %}
+  <div class="alert alert-warning" role="status">Semester utilization has reached at least 90%.</div>
+  {% elif semester_warning == "exhausted" %}
+  <div class="alert alert-danger" role="alert">The semester allocation-hours budget is exhausted or overcommitted.</div>
+  {% endif %}
+  <p>
+    <strong>{{ semester_hours_allocated }}</strong> committed of
+    <strong>{{ semester_total_hours }}</strong> total hours;
+    <strong>{{ budget_hours_remaining }}</strong> remaining;
+    {{ semester_utilization_percent }}% used.
+  </p>
+  <div
+    class="progress mb-3"
+    role="progressbar"
+    aria-label="Semester allocation-hours utilization"
+    aria-valuenow="{{ semester_utilization_percent }}"
+    aria-valuemin="0"
+    aria-valuemax="100"
+  >
+    <div
+      class="progress-bar {% if semester_utilization_percent >= 90 %}bg-danger{% elif semester_utilization_percent >= 75 %}bg-warning{% endif %}"
+      style="width: {{ [semester_utilization_percent, 100]|min }}%"
+    >{{ semester_utilization_percent }}%</div>
+  </div>
+  {% if budget_confirmation %}
+  <div class="alert alert-warning" role="alert">
+    This budget would be below the {{ budget_confirmation.semester_hours_allocated }}
+    semester hours already committed. Existing assignments will remain; the remaining
+    balance would be {{ budget_confirmation.proposed_total_hours - budget_confirmation.semester_hours_allocated }} hours.
+    Confirm to continue.
+  </div>
+  {% endif %}
+  {% if is_active_semester %}
+  <form method="post" action="{{ url_for('update_semester_budget_view') }}" class="row g-2 align-items-end">
+    <div class="col-sm-5 col-lg-3">
+      <label class="form-label" for="semester_total_hours">Total semester hours</label>
+      <input
+        class="form-control"
+        id="semester_total_hours"
+        name="total_hours"
+        type="number"
+        min="0"
+        value="{{ budget_hours_input if budget_hours_input is defined else semester_total_hours }}"
+        required
+      >
+    </div>
+    <div class="col-sm-5 col-lg-4">
+      {% if budget_confirmation %}
+      <button class="btn btn-warning" type="submit" name="confirm_overcommit" value="true">
+        Confirm budget reduction
+      </button>
+      {% else %}
+      <button class="btn btn-primary" type="submit" name="confirm_overcommit" value="false">
+        Update semester budget
+      </button>
+      {% endif %}
+    </div>
+    <div class="col-sm-6 col-lg-4">
+      <label class="form-label" for="budget-reason">Reason (optional)</label>
+      <input class="form-control" id="budget-reason" name="reason" maxlength="500">
+    </div>
+  </form>
+  {% endif %}
+</section>
 
 <section class="mb-4" aria-labelledby="manual-assignment-title">
   <h2 id="manual-assignment-title">Manual assignment</h2>
-  {% if tas and courses %}
+  {% if is_active_semester and available_tas and courses %}
   <form method="post" action="{{ url_for('create_manual_assignment') }}">
     <div class="mb-3">
       <label class="form-label" for="ta_id">Teaching assistant</label>
       <select class="form-select" id="ta_id" name="ta_id" required>
-        {% for ta in tas %}
+        {% for ta in available_tas %}
         <option value="{{ ta.id }}">
           {{ ta.name }} ({{ ta.weekly_hours_remaining }} hours remaining)
         </option>
@@ -52,13 +204,13 @@
     <button class="btn btn-primary" type="submit">Assign TA</button>
   </form>
   {% else %}
-  <p>Assignments require at least one teaching assistant and one course.</p>
+  <p>{% if not is_active_semester %}Activate this semester before creating assignments.{% else %}Manual assignments require an available teaching assistant and one course.{% endif %}</p>
   {% endif %}
 </section>
 
 <section class="mb-4" aria-labelledby="automatic-assignment-title">
   <h2 id="automatic-assignment-title">Automatic assignment</h2>
-  {% if tas and courses %}
+  {% if is_active_semester and available_tas and courses %}
   <form method="post" action="{{ url_for('suggest_automatic_assignment') }}">
     <div class="mb-3">
       <label class="form-label" for="auto_course_id">Course</label>
@@ -76,8 +228,11 @@
         <option value="experience_first" {% if selected_mode == "experience_first" %}selected{% endif %}>Prefer someone with experience in this course</option>
         <option value="least_loaded" {% if selected_mode == "least_loaded" %}selected{% endif %}>Choose the TA with the lowest current workload</option>
         <option value="round_robin" {% if selected_mode == "round_robin" or not selected_mode %}selected{% endif %}>Share assignments fairly by taking turns</option>
+        <option value="balanced" {% if selected_mode == "balanced" %}selected{% endif %}>Balance relative workload utilization</option>
+        <option value="availability_first" {% if selected_mode == "availability_first" %}selected{% endif %}>Prefer the most remaining weekly capacity</option>
+        <option value="combined" {% if selected_mode == "combined" %}selected{% endif %}>Combine course experience and workload</option>
       </select>
-      <div class="form-text">The choice affects which eligible TA is recommended; 20-hour and budget limits are always respected.</div>
+      <div class="form-text">The preview is non-mutating. Individual TA limits and the semester budget are revalidated when you confirm an allocation.</div>
     </div>
     <div class="mb-3">
       <label class="form-label" for="auto_weekly_hours">Weekly hours</label>
@@ -107,7 +262,28 @@
 
   {% if recommendations %}
   <div class="mt-4">
-    <h3 class="h5">Recommended TAs</h3>
+    <h3 class="h5">Allocation preview</h3>
+    <p>
+      This preview adds one new assignment for the selected course. Existing assignments are preserved
+      and will not be modified.
+    </p>
+    {% if recommendations.existing_assignments %}
+    <p>Current assignments for this course:</p>
+    <ul>
+      {% for existing in recommendations.existing_assignments %}
+      {% set existing_ta = (tas | selectattr("id", "equalto", existing.ta_id) | list | first) %}
+      <li>
+        {{ existing_ta.name if existing_ta else "Unknown TA" }} —
+        {{ existing.weekly_hours }} hours/week, weeks {{ existing.start_week }}–{{ existing.end_week }},
+        {{ existing.status|title }}
+        {% if existing.is_locked %} (protected){% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No active assignment currently exists for this course.</p>
+    {% endif %}
+    <h4 class="h6">Ranked eligible candidates</h4>
     {% if recommendations.suggestions %}
     <div class="table-responsive">
       <table class="table table-striped align-middle">
@@ -117,13 +293,13 @@
             <th scope="col">Teaching assistant</th>
             <th scope="col">Current hours</th>
             <th scope="col">Remaining hours</th>
-            <th scope="col">Reason</th>
+            <th scope="col">Ranking explanation</th>
           </tr>
         </thead>
         <tbody>
           {% for ta in recommendations.suggestions %}
           <tr>
-            <td>{{ loop.index }}{% if loop.first %} (best){% endif %}</td>
+            <td>{{ ta.rank_position }}{% if loop.first %} (best){% endif %}</td>
             <td>{{ ta.name }}</td>
             <td>{{ ta.weekly_hours_used }}</td>
             <td>{{ ta.weekly_hours_remaining }}</td>
@@ -133,13 +309,27 @@
         </tbody>
       </table>
     </div>
-    <form method="post" action="{{ url_for('create_automatic_assignment') }}">
+    <form
+      method="post"
+      action="{{ url_for('create_automatic_assignment') }}"
+      onsubmit="return confirm('Create this new assignment? Existing course assignments will remain unchanged.');"
+    >
       <input type="hidden" name="course_id" value="{{ recommendations.course_id }}">
       <input type="hidden" name="weekly_hours" value="{{ recommendations.weekly_hours }}">
       <input type="hidden" name="mode" value="{{ recommendations.mode }}">
       <input type="hidden" name="start_week" value="{{ recommendations.start_week }}">
       <input type="hidden" name="end_week" value="{{ recommendations.end_week }}">
-      <button class="btn btn-primary" type="submit">Allocate top recommendation</button>
+      <div class="mb-3">
+        <label class="form-label" for="selected-preview-ta">Choose the TA to allocate</label>
+        <select class="form-select" id="selected-preview-ta" name="selected_ta_id" required>
+          {% for ta in recommendations.suggestions %}
+          <option value="{{ ta.id }}" {% if loop.first %}selected{% endif %}>
+            #{{ ta.rank_position }} — {{ ta.name }} ({{ ta.weekly_hours_remaining }} hours available)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">Confirm selected allocation</button>
     </form>
     {% else %}
     <p>No eligible recommendations are available.</p>
@@ -147,29 +337,244 @@
   </div>
   {% endif %}
   {% else %}
-  <p>Automatic assignments require at least one teaching assistant and one course.</p>
+  <p>{% if not is_active_semester %}Activate this semester before creating assignments.{% else %}Automatic assignments require an available teaching assistant and one course.{% endif %}</p>
   {% endif %}
 </section>
 
+<section class="mb-4" aria-labelledby="assignment-management-title">
+  <h2 id="assignment-management-title">Current semester assignments</h2>
+  {% if assignments %}
+  <div class="row g-3">
+    {% for assignment in assignments %}
+    {% set assigned_ta = (tas | selectattr("id", "equalto", assignment.ta_id) | list | first) %}
+    {% set assigned_course = (courses | selectattr("id", "equalto", assignment.course_id) | list | first) %}
+    {% set replacement_tas = replacement_candidates.get(assignment.id, []) %}
+    <div class="col-12">
+      <article class="card">
+        <div class="card-body">
+          <h3 class="h5">
+            {{ assigned_course.code if assigned_course else "Unknown course" }}
+            — {{ assigned_ta.name if assigned_ta else "Unknown TA" }}
+          </h3>
+          <p>
+            {{ assignment.total_hours }} semester hours
+            ({{ assignment.weekly_hours }} weekly hours, weeks
+            {{ assignment.start_week }}–{{ assignment.end_week }});
+            status: <strong>{{ assignment.status|replace("_", " ")|title }}</strong>
+            {% if assignment.assignment_source == "automatic" %} · automatic{% endif %}
+            {% if assignment.is_locked %}<span class="badge text-bg-warning">Locked / protected</span>{% endif %}
+          </p>
+          {% if is_active_semester and assignment.status == "confirmed" %}
+          <form
+            method="post"
+            action="{{ url_for('update_assignment_lock_view', assignment_id=assignment.id) }}"
+            onsubmit="{% if assignment.is_locked %}return confirm('Unlock this protected assignment? It will remain unchanged until you explicitly edit it.');{% else %}return true;{% endif %}"
+            class="mb-3"
+          >
+            {% if assignment.is_locked %}
+            <input type="hidden" name="locked" value="false">
+            <input type="hidden" name="confirmed" value="true">
+            {% else %}
+            <input type="hidden" name="locked" value="true">
+            {% endif %}
+            <button class="btn btn-sm {% if assignment.is_locked %}btn-outline-warning{% else %}btn-outline-secondary{% endif %}" type="submit">
+              {% if assignment.is_locked %}Unlock assignment{% else %}Lock assignment{% endif %}
+            </button>
+          </form>
+          {% endif %}
+          {% if is_active_semester and assignment.status in editable_assignment_statuses and not assignment.is_locked %}
+          <form
+            method="post"
+            action="{{ url_for('edit_assignment_view', assignment_id=assignment.id) }}"
+            class="row g-2 align-items-end mb-3"
+          >
+            <div class="col-sm-6 col-lg-3">
+              <label class="form-label" for="edit-ta-{{ assignment.id }}">Teaching assistant</label>
+              <select class="form-select" id="edit-ta-{{ assignment.id }}" name="ta_id" required>
+                {% for ta in tas %}
+                <option value="{{ ta.id }}" {% if ta.id == assignment.ta_id %}selected{% endif %}>
+                  {{ ta.name }} ({{ ta.availability_status|replace("_", " ")|title }})
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <label class="form-label" for="edit-course-{{ assignment.id }}">Course</label>
+              <select class="form-select" id="edit-course-{{ assignment.id }}" name="course_id" required>
+                {% for course in courses %}
+                <option value="{{ course.id }}" {% if course.id == assignment.course_id %}selected{% endif %}>
+                  {{ course.code }} — {{ course.title }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6 col-lg-1">
+              <label class="form-label" for="edit-hours-{{ assignment.id }}">Weekly hours</label>
+              <input class="form-control" id="edit-hours-{{ assignment.id }}" name="weekly_hours" type="number" min="1" max="{{ weekly_hour_cap }}" value="{{ assignment.weekly_hours }}" required>
+            </div>
+            <div class="col-6 col-lg-1">
+              <label class="form-label" for="edit-start-{{ assignment.id }}">Start week</label>
+              <input class="form-control" id="edit-start-{{ assignment.id }}" name="start_week" type="number" min="1" value="{{ assignment.start_week }}" required>
+            </div>
+            <div class="col-6 col-lg-1">
+              <label class="form-label" for="edit-end-{{ assignment.id }}">End week</label>
+              <input class="form-control" id="edit-end-{{ assignment.id }}" name="end_week" type="number" min="1" value="{{ assignment.end_week }}" required>
+            </div>
+            <div class="col-6 col-lg-2">
+              <label class="form-label" for="edit-status-{{ assignment.id }}">Status</label>
+              <select class="form-select" id="edit-status-{{ assignment.id }}" name="assignment_status" required>
+                {% for assignment_status in editable_assignment_statuses %}
+                <option value="{{ assignment_status }}" {% if assignment_status == assignment.status %}selected{% endif %}>
+                  {{ assignment_status|title }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <div class="form-check mb-2">
+                <input class="form-check-input" id="confirm-replacement-{{ assignment.id }}" name="confirm_replacement" type="checkbox" value="true">
+                <label class="form-check-label" for="confirm-replacement-{{ assignment.id }}">
+                  Confirm the TA replacement if the assigned TA changes
+                </label>
+              </div>
+              <button class="btn btn-primary" type="submit">Save assignment changes</button>
+            </div>
+          </form>
+          {% if assignment.status == "confirmed" and replacement_tas %}
+          <form
+            method="post"
+            action="{{ url_for('replace_assignment_ta_view', assignment_id=assignment.id) }}"
+            onsubmit="return confirm('Replace the assigned TA? The assignment hours and course will stay the same, and the change will be recorded in history.');"
+            class="row g-2 align-items-end mb-3"
+          >
+            <div class="col-sm-8 col-lg-5">
+              <label class="form-label" for="replace-ta-{{ assignment.id }}">Replace TA with</label>
+              <select class="form-select" id="replace-ta-{{ assignment.id }}" name="replacement_ta_id" required>
+                {% for ta in replacement_tas %}
+                <option value="{{ ta.id }}">
+                  #{{ ta.rank_position }} — {{ ta.name }}{% if ta.prior_experience %} (course experience){% endif %};
+                  {{ ta.weekly_hours_used }} hours used, {{ ta.weekly_hours_remaining }} remaining
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <input type="hidden" name="confirmed" value="true">
+            <div class="col-auto">
+              <button class="btn btn-outline-primary" type="submit">Replace TA</button>
+            </div>
+          </form>
+          {% endif %}
+          <form
+            method="post"
+            action="{{ url_for('cancel_assignment_view', assignment_id=assignment.id) }}"
+            onsubmit="return confirm('Cancel this assignment? Its hours will be released, and the record will be retained.');"
+            class="row g-2 align-items-end"
+          >
+            <div class="col-sm-8 col-lg-5">
+              <label class="form-label" for="cancel-reason-{{ assignment.id }}">Cancellation reason (optional)</label>
+              <input class="form-control" id="cancel-reason-{{ assignment.id }}" name="reason" maxlength="500">
+            </div>
+            <div class="col-auto">
+              <button class="btn btn-outline-danger" type="submit">Cancel assignment</button>
+            </div>
+          </form>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>No assignments have been made yet.</p>
+  {% endif %}
+</section>
+
+{% if is_active_semester %}
+<section class="mb-4" aria-labelledby="reset-assignments-title">
+  <h2 id="reset-assignments-title">Reset allocations</h2>
+  <p>Reset actions cancel matching draft or confirmed assignments and keep their history. Locked assignments are skipped and reported.</p>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    {% for scope, label in [("semester", "all current semester allocations"), ("automatic", "automatic allocations"), ("drafts", "draft allocations")] %}
+    <form
+      method="post"
+      action="{{ url_for('reset_assignments_view') }}"
+      onsubmit="return confirm('Reset {{ label }}? Matching records will be cancelled and retained in history.');"
+    >
+      <input type="hidden" name="scope" value="{{ scope }}">
+      <button class="btn btn-outline-danger" type="submit">Reset {{ label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <form
+        method="post"
+        action="{{ url_for('reset_assignments_view') }}"
+        onsubmit="return confirm('Reset allocations for this course? Matching records will be cancelled and retained in history.');"
+      >
+        <label class="form-label" for="reset-course">Reset allocations for course</label>
+        <div class="input-group">
+          <select class="form-select" id="reset-course" name="target_id" required>
+            {% for course in courses %}
+            <option value="{{ course.id }}">{{ course.code }} — {{ course.title }}</option>
+            {% endfor %}
+          </select>
+          <input type="hidden" name="scope" value="course">
+          <button class="btn btn-outline-danger" type="submit">Reset course</button>
+        </div>
+      </form>
+    </div>
+    <div class="col-md-6">
+      <form
+        method="post"
+        action="{{ url_for('reset_assignments_view') }}"
+        onsubmit="return confirm('Reset allocations for this TA? Matching records will be cancelled and retained in history.');"
+      >
+        <label class="form-label" for="reset-ta">Reset allocations for TA</label>
+        <div class="input-group">
+          <select class="form-select" id="reset-ta" name="target_id" required>
+            {% for ta in tas %}
+            <option value="{{ ta.id }}">{{ ta.name }}</option>
+            {% endfor %}
+          </select>
+          <input type="hidden" name="scope" value="ta">
+          <button class="btn btn-outline-danger" type="submit">Reset TA</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <section class="mb-4" aria-labelledby="available-tas-title">
-  <h2 id="available-tas-title">Available TAs</h2>
+  <h2 id="available-tas-title">TA workload and availability</h2>
   {% if tas %}
   <div class="table-responsive">
     <table class="table table-striped align-middle">
       <thead>
         <tr>
           <th scope="col">Teaching assistant</th>
-          <th scope="col">Hours used</th>
-          <th scope="col">Hours remaining</th>
+          <th scope="col">Weekly workload</th>
+          <th scope="col">Capacity state</th>
+          <th scope="col">Availability</th>
           <th scope="col">Prior course experience</th>
+          <th scope="col">Weekly limit</th>
+          <th scope="col">Update availability</th>
         </tr>
       </thead>
       <tbody>
         {% for ta in tas %}
         <tr>
           <td>{{ ta.name }}</td>
-          <td>{{ ta.weekly_hours_used }}</td>
-          <td>{{ ta.weekly_hours_remaining }}</td>
+          <td>
+            {{ ta.weekly_hours_used }} / {{ ta.weekly_hour_limit }} hours
+            <div class="progress mt-1" role="progressbar" aria-label="Weekly workload for {{ ta.name }}" aria-valuenow="{{ [ta.workload_utilization_percent, 100]|min }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar {% if ta.workload_state == 'over' %}bg-danger{% elif ta.workload_state == 'full' %}bg-warning{% endif %}" style="width: {{ [ta.workload_utilization_percent, 100]|min }}%"></div>
+            </div>
+            {{ ta.weekly_hours_remaining }} hours remaining
+          </td>
+          <td><span class="badge {% if ta.workload_state == 'over' %}text-bg-danger{% elif ta.workload_state in ['full', 'near'] %}text-bg-warning{% else %}text-bg-success{% endif %}">{{ ta.workload_state|title }}</span></td>
+          <td>{{ ta.availability_status|replace("_", " ")|title }}</td>
           <td>
             {% if ta.prior_experience_courses %}
             {% for course in ta.prior_experience_courses %}
@@ -179,6 +584,53 @@
             None
             {% endif %}
           </td>
+          <td>
+            {% if is_active_semester %}
+            {% if workload_limit_confirmation and workload_limit_ta_id == ta.id %}
+            <div class="alert alert-warning py-2" role="alert">
+              The new limit is below the current peak of
+              {{ workload_limit_confirmation.current_peak_weekly_load }} weekly hours.
+              Existing allocations will remain; confirm to proceed.
+            </div>
+            {% endif %}
+            <form method="post" action="{{ url_for('update_ta_workload_limit_view', ta_id=ta.id) }}" class="d-flex flex-column gap-2">
+              <label class="visually-hidden" for="workload-limit-{{ ta.id }}">Weekly limit for {{ ta.name }}</label>
+              <input
+                class="form-control"
+                id="workload-limit-{{ ta.id }}"
+                name="weekly_hour_limit"
+                type="number"
+                min="1"
+                max="{{ weekly_hour_cap }}"
+                value="{% if workload_limit_ta_id == ta.id and workload_limit_input is defined %}{{ workload_limit_input }}{% else %}{{ ta.weekly_hour_limit }}{% endif %}"
+                required
+              >
+              {% if workload_limit_confirmation and workload_limit_ta_id == ta.id %}
+              <input type="hidden" name="confirm_over_limit" value="true">
+              {% endif %}
+              <label class="visually-hidden" for="workload-reason-{{ ta.id }}">Reason for changing {{ ta.name }}'s limit</label>
+              <input class="form-control" id="workload-reason-{{ ta.id }}" name="reason" maxlength="500" placeholder="Reason (optional)">
+              <button class="btn btn-outline-primary" type="submit">
+                {% if workload_limit_confirmation and workload_limit_ta_id == ta.id %}Confirm lower limit{% else %}Save limit{% endif %}
+              </button>
+            </form>
+            {% else %}
+            {{ ta.weekly_hour_limit }} hours
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('update_ta_availability_view', ta_id=ta.id) }}" class="d-flex gap-2">
+              <label class="visually-hidden" for="availability-{{ ta.id }}">Availability for {{ ta.name }}</label>
+              <select class="form-select" id="availability-{{ ta.id }}" name="availability_status">
+                {% for availability_status in ta_availability_statuses %}
+                <option value="{{ availability_status }}" {% if availability_status == ta.availability_status %}selected{% endif %}>
+                  {{ availability_status|replace("_", " ")|title }}
+                </option>
+                {% endfor %}
+              </select>
+              <button class="btn btn-outline-primary" type="submit">Save</button>
+            </form>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -186,6 +638,42 @@
   </div>
   {% else %}
   <p>No teaching assistants are available.</p>
+  {% endif %}
+</section>
+
+<section class="mb-4" aria-labelledby="audit-history-title">
+  <h2 id="audit-history-title">Administrative history</h2>
+  {% if audit_events %}
+  <div class="table-responsive">
+    <table class="table table-sm table-striped align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Date and time</th>
+          <th scope="col">Action</th>
+          <th scope="col">Record</th>
+          <th scope="col">Administrator</th>
+          <th scope="col">Reason / change details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in audit_events %}
+        <tr>
+          <td>{{ event.occurred_at }}</td>
+          <td>{{ event.event_type|replace(".", " ")|replace("_", " ")|title }}</td>
+          <td>{{ event.entity_type }}{% if event.entity_id %} #{{ event.entity_id }}{% endif %}</td>
+          <td>{{ event.actor_name }}</td>
+          <td>
+            {% if event.reason %}<p class="mb-1">{{ event.reason }}</p>{% endif %}
+            {% if event.previous_values %}<div><small>Before: {{ event.previous_values|tojson }}</small></div>{% endif %}
+            {% if event.new_values %}<div><small>After: {{ event.new_values|tojson }}</small></div>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>No administrative history is available for this semester yet.</p>
   {% endif %}
 </section>
 {% endblock %}
